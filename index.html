@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MEDIQUIPMENT VMS - PRO MASTER</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root { 
+            --primary: #1e3a8a; 
+            --secondary: #0f172a; 
+            --accent: #2563eb; 
+            --bg: #f8fafc;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+        }
+        body { font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: var(--bg); display: flex; flex-direction: column; min-height: 100vh; font-size: 11pt; color: #334155; }
+        header { background: linear-gradient(135deg, var(--primary), var(--accent)); color: white; padding: 24px; text-align: center; border-bottom: 4px solid #f59e0b; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        header h1 { margin: 0; font-size: 20pt; font-weight: 800; letter-spacing: 0.5px; }
+        nav { background: var(--secondary); padding: 12px; display: none; gap: 8px; justify-content: center; position: sticky; top: 0; z-index: 1000; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        nav button { background: #1e293b; border: 1px solid #334155; color: #94a3b8; padding: 10px 18px; cursor: pointer; border-radius: 6px; font-weight: 6px; transition: all 0.2s; font-size: 10pt; }
+        nav button:hover:not(:disabled) { background: #334155; color: white; }
+        nav button.active-nav { background: var(--accent); color: white; border-color: var(--accent); }
+        nav button:disabled { opacity: 0.2; cursor: not-allowed; }
+        .container { padding: 25px; width: 95%; max-width: 1600px; margin: auto; flex: 1; }
+        .card { display: none; background: white; padding: 30px; border-radius: 12px; box-shadow: var(--card-shadow); border: 1px solid #e2e8f0; margin-bottom: 25px; }
+        .card.active { display: block; }
+        h2 { color: var(--secondary); font-size: 16pt; margin-top: 0; margin-bottom: 20px; font-weight: 700; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 25px; }
+        label { font-weight: 600; color: #475569; margin-bottom: 6px; display: block; font-size: 9.5pt; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 10.5pt; text-transform: uppercase; box-sizing: border-box; background: #fff; transition: border-color 0.2s; }
+        input:focus, select:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; border-radius: 8px; overflow: hidden; }
+        th, td { border: 1px solid #e2e8f0; padding: 12px 14px; text-align: center; font-size: 10pt; }
+        th { background: #f8fafc; font-weight: 700; color: #1e293b; text-transform: uppercase; font-size: 9pt; letter-spacing: 0.5px; }
+        tr:nth-child(even) td { background: #f8fafc; }
+        .btn-save { background: var(--success); color: white; padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 10.5pt; transition: background 0.2s; }
+        .btn-save:hover { background: #15803d; }
+        .btn-clear { background: #64748b; color: white; padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 10.5pt; transition: background 0.2s; }
+        .btn-clear:hover { background: #475569; }
+        .btn-edit { background: #d97706; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 9pt; }
+        .btn-delete { background: var(--danger); color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 9pt; }
+        
+        .checklist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; background: #f0fdf4; padding: 20px; border: 1px solid #bbf7d0; border-radius: 8px; margin-top: 5px; }
+        .check-item { display: flex; align-items: center; gap: 10px; font-size: 9.5pt; font-weight: 600; color: #166534; }
+        .check-item input { width: 18px; height: 18px; cursor: pointer; margin: 0; }
+        
+        .sub-nav { display: flex; flex-wrap: wrap; gap: 6px; background: #f1f5f9; padding: 6px; border-radius: 8px; margin-bottom: 25px; }
+        .sub-nav button { background: transparent; border: none; padding: 10px 16px; cursor: pointer; font-weight: 600; color: #64748b; border-radius: 6px; transition: all 0.2s; font-size: 9.5pt; }
+        .sub-nav button:hover { color: var(--secondary); background: #e2e8f0; }
+        .sub-nav button.active { background: white; color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        
+        .preview-pane-card { background: #475569; border: 1px solid #334155; padding: 40px 20px; display: flex; justify-content: center; overflow-x: auto; box-shadow: inset 0 4px 12px rgba(0,0,0,0.15); border-radius: 8px; }
+        .a4-container { background: white; padding: 40px; box-sizing: border-box; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3); border-radius: 2px; width: 210mm; min-height: 297mm; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        .a4-container.portrait-mode { width: 210mm; min-height: 297mm; }
+        .a4-container.landscape-mode { width: 297mm; min-height: 210mm; }
+
+        .print-header { text-align: center; border-bottom: 2px dashed #cbd5e1; padding-bottom: 20px; margin-bottom: 20px; }
+        .print-header h1 { font-size: 20pt; margin: 0 0 6px 0; color: #0f172a; font-weight: 800; }
+        .print-header h2 { font-size: 14pt; margin: 0 0 10px 0; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .meta-container { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px; background: #f8fafc; padding: 15px 20px; border-radius: 8px; border: 1px solid #e2e8f0; }
+        .meta-item { font-size: 10pt; color: #475569; }
+        .meta-item strong { color: #0f172a; }
+
+        .cross-mark { color: var(--success); font-weight: 900; font-size: 13pt; }
+        .badge-green { background: #dcfce7; color: #15803d; padding: 4px 8px; border-radius: 4px; font-weight: 700; font-size: 9.5pt; }
+        .badge-red { background: #fee2e2; color: #b91c1c; padding: 4px 8px; border-radius: 4px; font-weight: 700; font-size: 9.5pt; }
+        
+        .report-footer-signatures { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 30px; margin-top: 50px; padding-top: 20px; }
+        .sig-box { text-align: center; font-size: 9.5pt; color: #64748b; }
+        .sig-line { border-top: 1px solid #cbd5e1; margin-bottom: 8px; width: 80%; margin-left: auto; margin-right: auto; }
+        
+        .static-footer-line { text-align: center; font-weight: 700; font-size: 8.5pt; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 15px; margin-top: 35px; letter-spacing: 0.5px; }
+        footer { text-align: center; font-weight: 600; padding: 16px; border-top: 1px solid #e2e8f0; background: white; margin-top: auto; font-size: 9pt; color: #64748b; position: sticky; bottom: 0; z-index: 999; }
+
+        .column-picker-panel { background: #f8fafc; border: 1px dashed #cbd5e1; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        .column-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 10px; }
+        .col-check { display: flex; align-items: center; gap: 8px; font-size: 9.5pt; font-weight: 500; }
+        .col-check input { width: 16px; height: 16px; margin: 0; cursor: pointer; }
+
+        @media print { 
+            body, html { background: #fff !important; color: #000 !important; margin: 0 !important; padding: 0 !important; width: 100% !important; height: auto !important; }
+            header, nav, footer, .no-print, .filter-section, .column-picker-panel, .sub-nav, #loginPage, .preview-pane-card-header { display: none !important; } 
+            .container { padding: 0 !important; margin: 0 !important; width: 100% !important; max-width: 100% !important; }
+            .card { display: none !important; }
+            #reportPage.card { display: block !important; border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; width: 100% !important; }
+            .preview-pane-card { background: transparent !important; padding: 0 !important; margin: 0 !important; border: none !important; display: block !important; overflow: visible !important; width: 100% !important; }
+            
+            .a4-container { padding: 0 !important; margin: 0 !important; border: none !important; box-shadow: none !important; width: 100% !important; min-height: auto !important; page-break-inside: avoid; }
+            table { width: 100% !important; table-layout: auto !important; font-size: 8.5pt !important; }
+            th, td { padding: 6px 8px !important; word-wrap: break-word !important; }
+            th { background: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .badge-green { background: #e2fbe8 !important; color: #15803d !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .badge-red { background: #fff1f1 !important; color: #b91c1c !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+
+<div id="loginPage" style="height:100vh; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg, #020617, #1e3a8a, #2563eb); overflow:hidden; position:relative;">
+    
+    <div style="position:absolute; inset:0; background:url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=1600&auto=format&fit=crop') center/cover no-repeat; opacity:0.18;"></div>
+    
+    <div style="position:absolute; width:420px; height:420px; background:rgba(255,255,255,0.08); border-radius:50%; top:-120px; left:-100px; filter:blur(2px);"></div>
+    <div style="position:absolute; width:350px; height:350px; background:rgba(37,99,235,0.18); border-radius:50%; bottom:-100px; right:-80px;"></div>
+
+    <div style="position:relative; z-index:2; display:flex; width:920px; max-width:95%; background:rgba(255,255,255,0.12); backdrop-filter:blur(12px); border-radius:24px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.18);">
+        
+        <div style="flex:1; padding:50px; color:white; display:flex; flex-direction:column; justify-content:center; background:linear-gradient(180deg, rgba(15,23,42,0.88), rgba(30,58,138,0.72));">
+            <div style="font-size:52px; margin-bottom:15px;">🚘</div>
+            <h1 style="margin:0; font-size:28pt; line-height:1.2; font-weight:800;">
+                MEDIQUIPMENT VEHICLES MANAGEMENT INFORMATION SYSTEM
+            </h1>
+            <p style="margin-top:18px; font-size:11pt; line-height:1.8; color:#dbeafe;">
+                Smart digital platform for fuel tracking, maintenance monitoring, graphical reporting, 
+                and centralized vehicle information management.
+            </p>
+
+            <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin-top:28px;">
+                <div style="background:rgba(255,255,255,0.08); padding:14px; border-radius:14px;">
+                    <div style="font-size:22px;">⛽</div>
+                    <div style="font-weight:700; margin-top:8px;">Fuel Monitoring</div>
+                </div>
+                <div style="background:rgba(255,255,255,0.08); padding:14px; border-radius:14px;">
+                    <div style="font-size:22px;">🛠️</div>
+                    <div style="font-weight:700; margin-top:8px;">Maintenance Control</div>
+                </div>
+                <div style="background:rgba(255,255,255,0.08); padding:14px; border-radius:14px;">
+                    <div style="font-size:22px;">📊</div>
+                    <div style="font-weight:700; margin-top:8px;">Graphical Reports</div>
+                </div>
+                <div style="background:rgba(255,255,255,0.08); padding:14px; border-radius:14px;">
+                    <div style="font-size:22px;">🔐</div>
+                    <div style="font-weight:700; margin-top:8px;">Secure Access</div>
+                </div>
+            </div>
+        </div>
+
+        <div style="width:360px; background:white; padding:45px; display:flex; flex-direction:column; justify-content:center;">
+            <div style="text-align:center; margin-bottom:24px;">
+                <div style="font-size:50px;">🚗</div>
+                <h2 style="color:#1e3a8a; border:none; margin-bottom:5px; font-size:17pt; font-weight:800;">
+                    Secure User Login
+                </h2>
+                <p style="color:#64748b; font-size:10pt; margin-top:0;">
+                    Authorized access only
+                </p>
+            </div>
+
+            <input type="email" id="loginEmail" placeholder="EMAIL ADDRESS" style="margin-bottom:14px; text-transform: uppercase; border-radius:10px; padding:13px;">
+            <input type="password" id="loginPass" placeholder="PASSWORD" style="text-transform:none; margin-bottom:20px; border-radius:10px; padding:13px;">
+
+            <button class="btn-save" style="width:100%; padding:14px; border-radius:10px; font-size:11pt; font-weight:700;" onclick="handleLogin()">
+                LOGIN TO SYSTEM
+            </button>
+
+            <div style="margin-top:25px; text-align:center; font-size:9pt; color:#64748b;">
+                MEDIQUIPMENT VMS • PROFESSIONAL EDITION
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<header id="mainHeader" style="display:none;"><h1>MEDIQUIPMENT VEHICLES MANAGEMENT INFORMATION SYSTEM</h1></header>
+
+<nav id="mainNav" style="display:none;">
+    <button id="navFuel" onclick="switchNavTab('entryPage')">FUEL ENTRY</button>
+    <button id="navSvc" onclick="switchNavTab('servicePage')">MAINTENANCE ENTRY</button>
+    <button id="navVeh" onclick="switchNavTab('vehInfoPage')">VEHICLE INFO</button>
+    <button id="navDb" onclick="switchNavTab('managePage')">DATABASE</button>
+    <button id="navRpt" onclick="switchNavTab('reportPage')">REPORTS</button>
+    <button id="btnUser" style="display:none; background:#f59e0b; color:black; font-weight:700;" onclick="switchNavTab('userMgmtPage')">USER CONTROL</button>
+    <button style="background:var(--danger); color:white;" onclick="location.reload()">LOGOUT</button>
+</nav>
+
+<div class="container" id="appContent" style="display:none;">
+    <div id="entryPage" class="card">
+        <h2 id="fuelFormTitle">Fuel Consumption Entry</h2>
+        <form id="fuelForm" onsubmit="event.preventDefault(); saveFuel();">
+            <input type="hidden" id="editFuelIndex" value="-1">
+            <div class="grid">
+                <div><label>Date *</label><input type="date" id="fDate" required></div>
+                <div><label>Vehicle No *</label><input type="text" id="fVNo" required></div>
+                <div><label>Vehicle Owner *</label><input type="text" id="fOwner" required></div>
+                <div><label>Current KM *</label><input type="number" id="fKM" required></div>
+                <div><label>Liters *</label><input type="number" step="0.01" id="fLtrs" required></div>
+                <div><label>Price/Ltr *</label><input type="number" step="0.01" id="fPrice" required></div>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button type="submit" id="fuelSubmitBtn" class="btn-save">SAVE FUEL DATA</button>
+                <button type="button" class="btn-clear" onclick="clearFuelForm()">CLEAR ALL FIELDS</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="servicePage" class="card">
+        <h2 id="svcFormTitle">Vehicle Service & Repair Cost Entry</h2>
+        <form id="svcForm" onsubmit="event.preventDefault(); saveService();">
+            <input type="hidden" id="editSvcIndex" value="-1">
+            <div class="grid">
+                <div><label>Date *</label><input type="date" id="sDate" required></div>
+                <div><label>Vehicle No *</label><input type="text" id="sVNo" required></div>
+                <div><label>Owner *</label><input type="text" id="sOwner" required></div>
+                <div><label>Category *</label>
+                    <select id="sCat" onchange="toggleChecklist()">
+                        <option value="Repair Cost">Repair Cost</option>
+                        <option value="Service Cost">Service Cost</option>
+                    </select>
+                </div>
+                <div><label>ODO Reading *</label><input type="number" id="sODO" required></div>
+                <div><label>Service Done At *</label><input type="text" id="sLoc" required></div>
+            </div>
+            <div id="checklistArea" style="display:none; margin-bottom:20px;">
+                <label>Select Services Completed:</label>
+                <div id="checklistGrid" class="checklist-grid"></div>
+            </div>
+            <button type="button" class="btn-save" style="background:var(--accent); margin-bottom:12px;" onclick="addManualRow()">+ ANY OTHER DESCRIPTION</button>
+            <table id="svcTable">
+                <thead><tr><th>Description</th><th>Price (Rs)</th><th>Note</th><th>X</th></tr></thead>
+                <tbody id="svcBody"></tbody>
+            </table>
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button type="submit" id="svcSubmitBtn" class="btn-save">SAVE MAINTENANCE</button>
+                <button type="button" class="btn-clear" onclick="clearSvcForm()">CLEAR ALL FIELDS</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="vehInfoPage" class="card">
+        <h2>Vehicle Master Information</h2>
+        <form id="vehForm" onsubmit="event.preventDefault(); saveVehicle();">
+            <input type="hidden" id="editVehIndex" value="-1">
+            <div class="grid">
+                <div><label>Vehicle No *</label><input type="text" id="vNo" required></div>
+                <div><label>Vehicle Owner *</label><input type="text" id="vOwner" required></div>
+                <div><label>Own Company *</label>
+                    <select id="vCo">
+                        <option value="Mediquipment Limited">Mediquipment Limited</option>
+                        <option value="Mediquipment Services (Pvt) Ltd">Mediquipment Services (Pvt) Ltd</option>
+                        <option value="Personal">Personal</option>
+                    </select>
+                </div>
+                <div><label>Date of Purchase</label><input type="date" id="vPur"></div>
+                <div><label>Vehicle Type</label>
+                    <select id="vType">
+                        <option>Car</option><option>SUV</option><option>Jeep</option><option>Lorry</option><option>Motor Cycle</option>
+                    </select>
+                </div>
+                <div><label>Fuel Type</label>
+                    <select id="vFuel"><option>Petrol</option><option>Diesel</option><option>Electric</option></select>
+                </div>
+                <div><label>Insurance Company</label><input type="text" id="vIns"></div>
+                <div><label>Lease Hold Bank</label><input type="text" id="vBank"></div>
+                <div><label>Vehicle Model</label><input type="text" id="vModel"></div>
+                <div><label>Chassis No</label><input type="text" id="vChassis"></div>
+                <div><label>Date of Sold</label><input type="date" id="vSold"></div>
+                <div><label>First Revenue Licence Date</label><input type="date" id="vRevFirst"></div>
+                <div><label>First Emission Test Date</label><input type="date" id="vEmisFirst"></div>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button type="submit" id="vehSubmitBtn" class="btn-save">SAVE MASTER DATA</button>
+                <button type="button" class="btn-clear" onclick="clearVehForm()">CLEAR VEHICLE FIELDS</button>
+            </div>
+        </form>
+
+        <div style="margin-top:30px; padding:25px; border:1px solid #bfdbfe; background:#eff6ff; border-radius:10px;">
+            <h3 style="margin-top:0; color:#1e40af;">Update Compliance Dates Only</h3>
+            <div class="grid">
+                <div><label>Select Vehicle</label><select id="upVNo" onchange="loadComp()"></select></div>
+                <div><label>Last Revenue License Date</label><input type="date" id="upRev"></div>
+                <div><label>Last Emission Date</label><input type="date" id="upEmis"></div>
+                <div style="display:flex; align-items:flex-end; gap:10px;">
+                    <button class="btn-save" style="background:var(--accent)" onclick="updateComp()">UPDATE COMPLIANCE</button>
+                    <button class="btn-clear" style="background:#64748b" onclick="clearComplianceFields()">CLEAR FIELDS</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="managePage" class="card">
+        <h2>System Database Control</h2>
+        <div style="display:flex; gap:15px; align-items:center; margin-bottom:20px;">
+            <select id="mgmtSelect" onchange="loadMgmt()" style="width:220px;"><option value="fuel">Fuel Records</option><option value="service">Maintenance Records</option><option value="vehicle">Vehicle Master</option></select>
+            <input type="text" id="dbSearch" placeholder="SEARCH BY VEHICLE NO..." onkeyup="loadMgmt()">
+        </div>
+        <div id="mgmtContainer" style="overflow-x:auto;"></div>
+    </div>
+
+    <div id="reportPage" class="card">
+        <div class="no-print">
+            <h2>System Graphical Reporting Hub</h2>
+            <div class="filter-section" style="background:#f8fafc; padding:25px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:25px;">
+                <div class="grid">
+                    <div><label>From Date</label><input type="date" id="rptFromDate" onchange="compileActiveReportView()"></div>
+                    <div><label>To Date</label><input type="date" id="rptToDate" onchange="compileActiveReportView()"></div>
+                    <div><label>Vehicle Selection Mode</label>
+                        <select id="rptFilterType" onchange="toggleVehicleFilterMode(); compileActiveReportView();">
+                            <option value="all">ALL REGISTERED VEHICLES</option>
+                            <option value="single">SINGLE SPECIFIC VEHICLE</option>
+                            <option value="multiple">MULTIPLE MATCHING MATCHES</option>
+                        </select>
+                    </div>
+                    <div id="singleVehWrapper" style="display:none;"><label>Select Target Vehicle</label><select id="rptSingleVehicle" onchange="compileActiveReportView()"></select></div>
+                    <div id="multiVehWrapper" style="display:none;"><label>Match Entries (Comma Separated)</label><input type="text" id="rptMultiVehicle" placeholder="WP-1234, WP-5678" onkeyup="compileActiveReportView()"></div>
+                </div>
+
+                <div id="columnPickerArea" class="column-picker-panel" style="display:none;">
+                    <strong style="font-size:10pt; color:var(--secondary);">Select Visible Columns for Vehicle Information Report:</strong>
+                    <div class="column-picker-grid">
+                        <label class="col-check"><input type="checkbox" value="vNo" checked onchange="compileActiveReportView()"> Vehicle No</label>
+                        <label class="col-check"><input type="checkbox" value="vOwner" checked onchange="compileActiveReportView()"> Vehicle Owner</label>
+                        <label class="col-check"><input type="checkbox" value="vCo" checked onchange="compileActiveReportView()"> Company</label>
+                        <label class="col-check"><input type="checkbox" value="vModel" checked onchange="compileActiveReportView()"> Model</label>
+                        <label class="col-check"><input type="checkbox" value="vType" onchange="compileActiveReportView()"> Vehicle Type</label>
+                        <label class="col-check"><input type="checkbox" value="vFuel" onchange="compileActiveReportView()"> Fuel Type</label>
+                        <label class="col-check"><input type="checkbox" value="vPur" onchange="compileActiveReportView()"> Purchase Date</label>
+                        <label class="col-check"><input type="checkbox" value="vSold" onchange="compileActiveReportView()"> Sold Date</label>
+                        <label class="col-check"><input type="checkbox" value="vIns" onchange="compileActiveReportView()"> Insurance Co</label>
+                        <label class="col-check"><input type="checkbox" value="vBank" onchange="compileActiveReportView()"> Lease Bank</label>
+                        <label class="col-check"><input type="checkbox" value="vChassis" onchange="compileActiveReportView()"> Chassis No</label>
+                        <label class="col-check"><input type="checkbox" value="vRevFirst" checked onchange="compileActiveReportView()"> First Rev. License Date</label>
+                        <label class="col-check"><input type="checkbox" value="vEmisFirst" checked onchange="compileActiveReportView()"> First Emission Date</label>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:10px; justify-content:flex-end;">
+                    <button class="btn-save" style="width:150px; background:#16a34a;" onclick="exportToExcelLayout()">EXPORT EXCEL</button>
+                    <button class="btn-save" style="width:150px; background:#ea580c;" onclick="exportToPdfLayout()">DOWNLOAD PDF</button>
+                    <button class="btn-clear" style="width:130px; background:var(--primary);" onclick="triggerSystemPrintAction()">PRINT (A4)</button>
+                </div>
+            </div>
+
+            <div class="sub-nav">
+                <button id="btnTabFuel" class="active" onclick="switchSubReportTab('fuel')">FUEL CONSUMPTION REPORT</button>
+                <button id="btnTabRepair" onclick="switchSubReportTab('repair')">VEHICLES REPAIR COST DETAIL REPORT</button>
+                <button id="btnTabService" onclick="switchSubReportTab('service')">VEHICLES SERVICES COST DETAILS REPORT</button>
+                <button id="btnTabTotal" onclick="switchSubReportTab('total')">TOTAL VEHICLE MAINTENANCE COST REPORT</button>
+                <button id="btnTabVehInfo" onclick="switchSubReportTab('vehinfo')">VEHICLE INFORMATION REPORT</button>
+            </div>
+        </div>
+
+        <div class="preview-pane-card-header no-print" style="margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; background: #334155; padding: 12px 20px; border-radius: 8px 8px 0 0; color: white;">
+            <span style="font-weight: 700; font-size: 10pt; letter-spacing: 0.5px;">LIVE A4 PRINT PREVIEW WINDOW</span>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <label style="color: white; margin: 0; font-size: 9pt;">Page Print Layout Alignment:</label>
+                <select id="printOrientationMode" onchange="changePreviewLayoutDimensions()" style="width: 140px; padding: 4px 8px; font-size: 9pt; height: 28px; background: #1e293b; color: white; border-color: #475569;">
+                    <option value="portrait">PORTRAIT (A4)</option>
+                    <option value="landscape" selected>LANDSCAPE (A4)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="preview-pane-card">
+            <div id="reportPrintWrapper" class="a4-container landscape-mode">
+                <div class="print-header">
+                    <h1>MEDIQUIPMENT VEHICLES MANAGEMENT INFORMATION SYSTEM</h1>
+                    <h2 id="printReportTitle">FUEL CONSUMPTION REPORT</h2>
+                </div>
+                
+                <div class="meta-container">
+                    <div class="meta-item"><strong>Vehicle Match Target:</strong> <span id="metaVehNo">ALL FILTER MATCHES</span></div>
+                    <div class="meta-item"><strong>Associated Registered Owner:</strong> <span id="metaVehOwner">MULTIPLE</span></div>
+                    <div class="meta-item"><strong>Compilation Date:</strong> <span id="metaReportDate">2026-05-15</span></div>
+                    <div class="meta-item"><strong>Authorized Execution Profile:</strong> <span id="metaGenBy">SYSTEM</span></div>
+                </div>
+
+                <div id="reportDynamicTableArea"></div>
+
+                <div class="report-footer-signatures">
+                    <div class="sig-box"><div class="sig-line"></div><strong>Report Generated By</strong></div>
+                    <div class="sig-box"><div class="sig-line"></div><strong>Authorized Signatory By</strong></div>
+                    <div class="sig-box"><strong>Timestamp Check:</strong><br><span id="metaFooterTimestamp" style="font-weight:600; color:#1e293b;"></span></div>
+                </div>
+                
+                <div class="static-footer-line">
+                    DEVELOPED & MAINTAINED BY SANJAYA BANDARA @0772664712. ALL RIGHTS RESERVED
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="userMgmtPage" class="card">
+        <h2>User Identity & Access Security System</h2>
+        <div style="background: #f8fafc; padding: 25px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 30px;">
+            <h3 style="margin-top:0; color:var(--secondary)">Provision New User Profile</h3>
+            <div class="grid">
+                <div><label>User Profile Email *</label><input type="email" id="uEmail" placeholder="USER@MEDIQUIPMENT.COM"></div>
+                <div><label>Assign Secure Password *</label><input type="text" id="uPass" style="text-transform:none;" placeholder="PASSWORD"></div>
+                <div><label>System Authorization Access Level *</label>
+                    <select id="uLvl">
+                        <option value="1">Level 1 - Data Entry Only (Fuel Tab Only)</option>
+                        <option value="2">Level 2 - Maintenance Operations (Fuel & Maintenance Only)</option>
+                        <option value="3">Level 3 - Vehicle Operation (Fuel, Maintenance, Vehicle Info Only)</option>
+                        <option value="4">Level 4 - DB Controller (View/Edit Only - No Delete Rights)</option>
+                        <option value="5">Level 5 - Viewer / Report (Reports Tab Only)</option>
+                        <option value="6">Level 6 - Master Administration (Supreme Access)</option>
+                    </select>
+                </div>
+                <div style="display:flex; align-items:flex-end;"><button class="btn-save" onclick="createUser()">PROVISION PROFILE</button></div>
+            </div>
+        </div>
+        
+        <h3>Managed Platform Accounts</h3>
+        <div id="userListArea" style="overflow-x:auto; margin-bottom: 35px;"></div>
+
+        <div style="background: #0f172a; padding: 25px; border-radius: 12px; border: 1px solid #334155; color: #e2e8f0;">
+            <h3 style="margin-top:0; color:#f59e0b; display:flex; align-items:center; gap:8px;">📦 Git Repository Source Control</h3>
+            <p style="font-size: 10pt; color: #94a3b8; margin-bottom: 15px;">Use the following commands in your terminal or command prompt to push changes or sync your local index code to the project repository:</p>
+            <pre style="background: #1e293b; padding: 15px; border-radius: 8px; font-family: monospace; font-size: 9.5pt; color: #38bdf8; overflow-x: auto; border: 1px solid #475569; line-height: 1.6;">
+echo "# medivehiclemgtsys" &gt;&gt; README.md
+git init
+git add .
+git commit -m "First production master release"
+git branch -M main
+git remote add origin https://github.com/sanjayapeirisofficial-alt/medivehiclemgtsys.git
+git push -u origin main</pre>
+            <div style="margin-top: 12px; font-size: 9pt; color: #64748b;">
+                Target Repository Endpoint: <a href="https://github.com/sanjayapeirisofficial-alt/medivehiclemgtsys.git" target="_blank" style="color:#2563eb; text-decoration:none;">sanjayapeirisofficial-alt/medivehiclemgtsys</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer>© 2026 Sanjaya Bandara. All rights reserved. | Support: 0772664712</footer>
+
+<script>
+    let fuelDB = JSON.parse(localStorage.getItem('vms_v45_fuel')) || [];
+    let serviceDB = JSON.parse(localStorage.getItem('vms_v45_svc')) || [];
+    let vehDB = JSON.parse(localStorage.getItem('vms_v45_veh')) || [];
+    let userDB = JSON.parse(localStorage.getItem('vms_v45_users')) || [];
+    let currentUser = null;
+    let currentSubReportTab = "fuel";
+
+    const adminEmail = "SANJAYA@MEDIQUIPMENT.COM";
+    let adminUser = userDB.find(u => u.email === adminEmail);
+    if (!adminUser) {
+        adminUser = {email: adminEmail, pass: "123456", lvl: 6, blocked: false, strikes: 0};
+        userDB.push(adminUser);
+        localStorage.setItem('vms_v45_users', JSON.stringify(userDB));
+    }
+
+    const svcItems = ["ENGINE OIL", "OIL FILTER", "AIR FILTER", "GEAR OIL", "WHEEL ALIGNMENT", "BREAKE SERVICE", "AC FILTER", "POWER STERING", "COOLENT", "BATTERY"];
+
+    // Added automated logging tracker information for repository diagnostic initialization
+    console.log("System Initialized. Source Repository Configured: https://github.com/sanjayapeirisofficial-alt/medivehiclemgtsys.git");
+
+    function getTimestamp() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+    }
+
+    function fmtAcct(val) {
+        if (val === undefined || val === null || isNaN(val)) return "";
+        return Number(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtAcctInt(val) {
+        if (val === undefined || val === null || isNaN(val)) return "";
+        return Number(val).toLocaleString('en-US', { maximumFractionDigits: 0 });
+    }
+
+    function handleLogin() {
+        const e = document.getElementById('loginEmail').value.trim().toUpperCase();
+        const p = document.getElementById('loginPass').value;
+        const matchedUser = userDB.find(x => x.email === e);
+
+        if(!matchedUser) { alert("Security Error: Access Profile Identity Denied."); return; }
+        if(matchedUser.blocked) { alert("ACCOUNT LOCKED: Contact Sanjaya Bandara."); return; }
+
+        if(matchedUser.pass === p) {
+            matchedUser.strikes = 0;
+            localStorage.setItem('vms_v45_users', JSON.stringify(userDB));
+            currentUser = matchedUser;
+            document.getElementById('loginPage').style.display = 'none';
+            ['mainHeader', 'mainNav', 'appContent'].forEach(id => document.getElementById(id).style.display = 'block');
+            document.getElementById('mainNav').style.display = 'flex';
+            applyPermissions(matchedUser.lvl);
+            refreshVehList();
+            populateReportVehiclesOptions();
+        } else {
+            matchedUser.strikes = (matchedUser.strikes || 0) + 1;
+            if(matchedUser.strikes >= 3) {
+                matchedUser.blocked = true;
+                alert("CRITICAL SECURITY LOCKOUT.");
+            } else {
+                alert(`Invalid Entry. Attempt ${matchedUser.strikes} of 3.`);
+            }
+            localStorage.setItem('vms_v45_users', JSON.stringify(userDB));
+        }
+    }
+
+    function applyPermissions(level) {
+        level = parseInt(level);
+        document.getElementById('navFuel').disabled = (level === 5);
+        document.getElementById('navSvc').disabled = (level === 1 || level === 5);
+        document.getElementById('navVeh').disabled = (level === 1 || level === 2 || level === 5);
+        document.getElementById('navDb').disabled = (level !== 4 && level !== 6);
+        document.getElementById('navRpt').disabled = (level !== 4 && level !== 5 && level !== 6);
+        document.getElementById('btnUser').style.display = (level === 6) ? 'block' : 'none';
+        switchNavTab(level === 5 ? 'reportPage' : 'entryPage');
+    }
+
+    function switchNavTab(id) { 
+        document.querySelectorAll('.card').forEach(c => c.classList.remove('active')); 
+        document.querySelectorAll('#mainNav button').forEach(b => b.classList.remove('active-nav'));
+        document.getElementById(id).classList.add('active'); 
+        
+        const tabBtnMap = { entryPage: 'navFuel', servicePage: 'navSvc', vehInfoPage: 'navVeh', managePage: 'navDb', reportPage: 'navRpt', userMgmtPage: 'btnUser' };
+        if(tabBtnMap[id]) document.getElementById(tabBtnMap[id]).classList.add('active-nav');
+
+        if(id === 'managePage') loadMgmt(); 
+        if(id === 'userMgmtPage') renderUsersTable();
+        if(id === 'reportPage') compileActiveReportView();
+    }
+
+    function toggleChecklist() {
+        const grid = document.getElementById('checklistGrid'); grid.innerHTML = "";
+        if(document.getElementById('sCat').value === "Service Cost") {
+            document.getElementById('checklistArea').style.display = "block";
+            svcItems.forEach(i => grid.innerHTML += `<div class="check-item"><input type="checkbox" value="${i}" onchange="syncTable()"><span>${i}</span></div>`);
+        } else document.getElementById('checklistArea').style.display = "none";
+    }
+
+    function syncTable() { 
+        document.getElementById('svcBody').innerHTML = ""; 
+        document.querySelectorAll('#checklistGrid input:checked').forEach(cb => addManualRow(cb.value)); 
+    }
+
+    function addManualRow(d="", p=0, n="") {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><input type="text" class="d" value="${d}"></td><td><input type="number" class="p" value="${p}"></td><td><input type="text" class="n" value="${n}"></td><td><button type="button" onclick="this.parentElement.parentElement.remove()">X</button></td>`;
+        document.getElementById('svcBody').appendChild(tr);
+    }
+
+    function clearFuelForm() {
+        document.getElementById('fuelForm').reset();
+        document.getElementById('editFuelIndex').value = "-1";
+        document.getElementById('fuelFormTitle').innerText = "Fuel Consumption Entry";
+    }
+
+    function saveFuel() {
+        const idx = parseInt(document.getElementById('editFuelIndex').value);
+        const data = {
+            date: document.getElementById('fDate').value,
+            vNo: document.getElementById('fVNo').value.toUpperCase(),
+            owner: document.getElementById('fOwner').value.toUpperCase(),
+            km: parseFloat(document.getElementById('fKM').value),
+            liters: parseFloat(document.getElementById('fLtrs').value),
+            price: parseFloat(document.getElementById('fPrice').value),
+            totalCost: parseFloat(document.getElementById('fLtrs').value) * parseFloat(document.getElementById('fPrice').value),
+            user: currentUser.email,
+            timestamp: getTimestamp()
+        };
+        if (idx === -1) { fuelDB.push(data); } else { fuelDB[idx] = data; }
+        localStorage.setItem('vms_v45_fuel', JSON.stringify(fuelDB));
+        clearFuelForm();
+        alert("Fuel Profile Record Saved.");
+    }
+
+    function saveService() {
+        const idx = parseInt(document.getElementById('editSvcIndex').value);
+        const rows = document.querySelectorAll('#svcBody tr');
+        let items = [];
+        let totalBill = 0;
+        rows.forEach(row => {
+            const desc = row.querySelector('.d').value.toUpperCase();
+            const price = parseFloat(row.querySelector('.p').value) || 0;
+            const note = row.querySelector('.n').value.toUpperCase();
+            if(desc !== "") { items.push({ desc, price, note }); totalBill += price; }
+        });
+        const data = {
+            date: document.getElementById('sDate').value,
+            vNo: document.getElementById('sVNo').value.toUpperCase(),
+            owner: document.getElementById('sOwner').value.toUpperCase(),
+            category: document.getElementById('sCat').value,
+            odo: parseInt(document.getElementById('sODO').value),
+            location: document.getElementById('sLoc').value.toUpperCase(),
+            items: items,
+            totalCost: totalBill,
+            user: currentUser.email,
+            timestamp: getTimestamp()
+        };
+        if (idx === -1) { serviceDB.push(data); } else { serviceDB[idx] = data; }
+        localStorage.setItem('vms_v45_svc', JSON.stringify(serviceDB));
+        clearSvcForm();
+        alert("Maintenance Profile Record Saved.");
+    }
+
+    function clearSvcForm() {
+        document.getElementById('svcForm').reset();
+        document.getElementById('svcBody').innerHTML = "";
+        document.getElementById('checklistArea').style.display = "none";
+        document.getElementById('editSvcIndex').value = "-1";
+        document.getElementById('svcFormTitle').innerText = "Vehicle Service & Repair Cost Entry";
+    }
+
+    function clearVehForm() {
+        document.getElementById('vehForm').reset();
+        document.getElementById('editVehIndex').value = "-1";
+    }
+
+    function saveVehicle() {
+        const idx = parseInt(document.getElementById('editVehIndex').value);
+        const data = { 
+            vNo: document.getElementById('vNo').value.toUpperCase(), 
+            vOwner: document.getElementById('vOwner').value.toUpperCase(), 
+            vCo: document.getElementById('vCo').value, 
+            vPur: document.getElementById('vPur').value, 
+            vType: document.getElementById('vType').value, 
+            vFuel: document.getElementById('vFuel').value, 
+            vIns: document.getElementById('vIns').value.toUpperCase(), 
+            vBank: document.getElementById('vBank').value.toUpperCase(), 
+            vModel: document.getElementById('vModel').value.toUpperCase(), 
+            vChassis: document.getElementById('vChassis').value.toUpperCase(), 
+            vSold: document.getElementById('vSold').value, 
+            vRevFirst: document.getElementById('vRevFirst').value, 
+            vEmisFirst: document.getElementById('vEmisFirst').value, 
+            vRev: idx !== -1 ? vehDB[idx].vRev : "", 
+            vEmis: idx !== -1 ? vehDB[idx].vEmis : "",
+            user: currentUser.email,
+            timestamp: getTimestamp()
+        };
+        if(idx === -1) { vehDB.push(data); } else { vehDB[idx] = data; }
+        localStorage.setItem('vms_v45_veh', JSON.stringify(vehDB));
+        clearVehForm(); refreshVehList(); populateReportVehiclesOptions();
+        alert("Vehicle Master Profile Committed.");
+    }
+
+    function clearComplianceFields() {
+        document.getElementById('upVNo').value = "";
+        document.getElementById('upRev').value = "";
+        document.getElementById('upEmis').value = "";
+    }
+
+    function refreshVehList() {
+        const s = document.getElementById('upVNo');
+        if(s) s.innerHTML = '<option value="">--SELECT VEHICLE--</option>' + vehDB.map(v => `<option value="${v.vNo}">${v.vNo}</option>`).join('');
+    }
+
+    function loadComp() {
+        const v = vehDB.find(x => x.vNo === document.getElementById('upVNo').value);
+        if(v) { document.getElementById('upRev').value = v.vRev || ""; document.getElementById('upEmis').value = v.vEmis || ""; }
+    }
+
+    function updateComp() {
+        const idx = vehDB.findIndex(x => x.vNo === document.getElementById('upVNo').value);
+        if(idx > -1) {
+            vehDB[idx].vRev = document.getElementById('upRev').value;
+            vehDB[idx].vEmis = document.getElementById('upEmis').value;
+            vehDB[idx].user = currentUser.email;
+            vehDB[idx].timestamp = getTimestamp();
+            localStorage.setItem('vms_v45_veh', JSON.stringify(vehDB)); 
+            alert("Compliance Timeline Target Updated.");
+            clearComplianceFields();
+        }
+    }
+
+    function loadMgmt() {
+        const type = document.getElementById('mgmtSelect').value;
+        const search = document.getElementById('dbSearch').value.toUpperCase();
+        const container = document.getElementById('mgmtContainer');
+        const canModify = (currentUser.lvl === 4 || currentUser.lvl === 6);
+        const canDelete = (currentUser.lvl === 6);
+        let html = `<table><thead><tr>`;
+        
+        if(type === 'fuel') {
+            html += `<th>Date</th><th>Vehicle No</th><th>Owner</th><th>KM</th><th>Liters</th><th>Price/Ltr</th><th>Total (Rs)</th><th>User Log</th><th>Actions</th></tr></thead><tbody>`;
+            fuelDB.forEach((x, index) => {
+                if(x.vNo.includes(search)) {
+                    html += `<tr><td>${x.date}</td><td>${x.vNo}</td><td>${x.owner}</td><td>${fmtAcctInt(x.km)}</td><td>${fmtAcct(x.liters)}</td><td>${fmtAcct(x.price)}</td><td>${fmtAcct(x.totalCost)}</td><td>${x.user || 'SYS'}</td><td><button class="btn-edit" onclick="routeToEdit('fuel', ${index})" ${!canModify?'disabled':''}>Edit Form</button><button class="btn-delete" onclick="deleteRecord('fuel', ${index})" ${!canDelete?'disabled':''}>Del</button></td></tr>`;
+                }
+            });
+        } else if(type === 'service') {
+            html += `<th>Date</th><th>Vehicle No</th><th>Category</th><th>ODO</th><th>Location</th><th>Total (Rs)</th><th>User Log</th><th>Actions</th></tr></thead><tbody>`;
+            serviceDB.forEach((x, index) => {
+                if(x.vNo.includes(search)) {
+                    html += `<tr><td>${x.date}</td><td>${x.vNo}</td><td>${x.category}</td><td>${fmtAcctInt(x.odo)}</td><td>${x.location}</td><td>${fmtAcct(x.totalCost)}</td><td>${x.user || 'SYS'}</td><td><button class="btn-edit" onclick="routeToEdit('service', ${index})" ${!canModify?'disabled':''}>Edit Form</button><button class="btn-delete" onclick="deleteRecord('service', ${index})" ${!canDelete?'disabled':''}>Del</button></td></tr>`;
+                }
+            });
+        } else {
+            html += `<th>Vehicle No</th><th>Owner</th><th>Company</th><th>Model</th><th>Type</th><th>User Log</th><th>Actions</th></tr></thead><tbody>`;
+            vehDB.forEach((x, index) => {
+                if(x.vNo.includes(search)) {
+                    html += `<tr><td>${x.vNo}</td><td>${x.vOwner}</td><td>${x.vCo}</td><td>${x.vModel}</td><td>${x.vType}</td><td>${x.user || 'SYS'}</td><td><button class="btn-edit" onclick="routeToEdit('vehicle', ${index})" ${!canModify?'disabled':''}>Edit Form</button><button class="btn-delete" onclick="deleteRecord('vehicle', ${index})" ${!canDelete?'disabled':''}>Del</button></td></tr>`;
+                }
+            });
+        }
+        container.innerHTML = html + "</tbody></table>";
+    }
+
+    function routeToEdit(type, idx) {
+        if(type === 'fuel') {
+            const data = fuelDB[idx]; document.getElementById('editFuelIndex').value = idx;
+            document.getElementById('fDate').value = data.date; document.getElementById('fVNo').value = data.vNo;
+            document.getElementById('fOwner').value = data.owner; document.getElementById('fKM').value = data.km;
+            document.getElementById('fLtrs').value = data.liters; document.getElementById('fPrice').value = data.price;
+            document.getElementById('fuelFormTitle').innerText = "Modify Fuel Record"; switchNavTab('entryPage');
+        } else if(type === 'service') {
+            const data = serviceDB[idx]; document.getElementById('editSvcIndex').value = idx;
+            document.getElementById('sDate').value = data.date; document.getElementById('sVNo').value = data.vNo;
+            document.getElementById('sOwner').value = data.owner; document.getElementById('sCat').value = data.category;
+            document.getElementById('sODO').value = data.odo; document.getElementById('sLoc').value = data.location;
+            toggleChecklist(); document.getElementById('svcBody').innerHTML = "";
+            if(data.items) { data.items.forEach(i => addManualRow(i.desc, i.price, i.note)); }
+            document.getElementById('svcFormTitle').innerText = "Modify Maintenance Record"; switchNavTab('servicePage');
+        } else if(type === 'vehicle') {
+            const data = vehDB[idx]; document.getElementById('editVehIndex').value = idx;
+            document.getElementById('vNo').value = data.vNo; document.getElementById('vOwner').value = data.vOwner;
+            document.getElementById('vCo').value = data.vCo; document.getElementById('vPur').value = data.vPur;
+            document.getElementById('vType').value = data.vType; document.getElementById('vFuel').value = data.vFuel;
+            document.getElementById('vIns').value = data.vIns; document.getElementById('vBank').value = data.vBank;
+            document.getElementById('vModel').value = data.vModel; document.getElementById('vChassis').value = data.vChassis;
+            document.getElementById('vSold').value = data.vSold; document.getElementById('vRevFirst').value = data.vRevFirst || "";
+            document.getElementById('vEmisFirst').value = data.vEmisFirst || ""; switchNavTab('vehInfoPage');
+        }
+    }
+
+    function deleteRecord(type, idx) {
+        if(currentUser.lvl !== 6) return;
+        if(confirm("Confirm deletion process?")) {
+            if(type==='fuel') fuelDB.splice(idx,1);
+            if(type==='service') serviceDB.splice(idx,1);
+            if(type==='vehicle') vehDB.splice(idx,1);
+            localStorage.setItem('vms_v45_fuel', JSON.stringify(fuelDB));
+            localStorage.setItem('vms_v45_svc', JSON.stringify(serviceDB));
+            localStorage.setItem('vms_v45_veh', JSON.stringify(vehDB));
+            loadMgmt(); refreshVehList(); populateReportVehiclesOptions();
+        }
+    }
+
+    function createUser() {
+        const email = document.getElementById('uEmail').value.trim().toUpperCase();
+        const pass = document.getElementById('uPass').value;
+        const lvl = parseInt(document.getElementById('uLvl').value);
+        if(!email || !pass) return;
+        userDB.push({email, pass, lvl, blocked: false, strikes: 0});
+        localStorage.setItem('vms_v45_users', JSON.stringify(userDB));
+        document.getElementById('uEmail').value = ""; document.getElementById('uPass').value = "";
+        renderUsersTable();
+    }
+
+    function renderUsersTable() {
+        let html = `<table><thead><tr><th>User Email Target</th><th>Password Engine</th><th>Access level</th><th>Security Lock Status</th><th>Administrative Actions</th></tr></thead><tbody>`;
+        userDB.forEach((u, i) => {
+            html += `<tr>
+                <td><strong>${u.email}</strong></td>
+                <td><input type="text" value="${u.pass}" style="width:130px; text-transform:none; padding:4px;" id="pwd_${i}"></td>
+                <td>
+                    <select style="width:110px; padding:4px;" id="lvl_${i}">
+                        <option value="1" ${u.lvl==1?'selected':''}>Lvl 1</option>
+                        <option value="2" ${u.lvl==2?'selected':''}>Lvl 2</option>
+                        <option value="3" ${u.lvl==3?'selected':''}>Lvl 3</option>
+                        <option value="4" ${u.lvl==4?'selected':''}>Lvl 4</option>
+                        <option value="5" ${u.lvl==5?'selected':''}>Lvl 5</option>
+                        <option value="6" ${u.lvl==6?'selected':''}>Lvl 6</option>
+                    </select>
+                </td>
+                <td><span class="${u.blocked?'badge-red':'badge-green'}">${u.blocked?'LOCKED':'CLEAR'}</span></td>
+                <td>
+                    <button class="btn-edit" style="background:var(--accent); margin-right:4px;" onclick="saveUserRowChanges(${i})">Update</button>
+                    <button class="btn-edit" style="background:#64748b; margin-right:4px;" onclick="toggleUserLock(${i})">${u.blocked?'Unlock':'Lock'}</button>
+                </td>
+            </tr>`;
+        });
+        document.getElementById('userListArea').innerHTML = html + "</tbody></table>";
+    }
+
+    function saveUserRowChanges(i) {
+        userDB[i].pass = document.getElementById(`pwd_${i}`).value;
+        userDB[i].lvl = parseInt(document.getElementById(`lvl_${i}`).value);
+        localStorage.setItem('vms_v45_users', JSON.stringify(userDB));
+        alert("Account parameters modified.");
+        renderUsersTable();
+    }
+
+    function toggleUserLock(i) {
+        if(userDB[i].email === adminEmail) return;
+        userDB[i].blocked = !userDB[i].blocked;
+        if(!userDB[i].blocked) userDB[i].strikes = 0;
+        localStorage.setItem('vms_v45_users', JSON.stringify(userDB));
+        renderUsersTable();
+    }
+
+    function populateReportVehiclesOptions() {
+        const select = document.getElementById('rptSingleVehicle');
+        if(select) select.innerHTML = vehDB.map(v => `<option value="${v.vNo}">${v.vNo}</option>`).join('');
+    }
+
+    function toggleVehicleFilterMode() {
+        const mode = document.getElementById('rptFilterType').value;
+        document.getElementById('singleVehWrapper').style.display = (mode === 'single') ? 'block' : 'none';
+        document.getElementById('multiVehWrapper').style.display = (mode === 'multiple') ? 'block' : 'none';
+    }
+
+    function switchSubReportTab(tabKey) {
+        currentSubReportTab = tabKey;
+        document.querySelectorAll('.sub-nav button').forEach(b => b.classList.remove('active'));
+        document.getElementById('columnPickerArea').style.display = (tabKey === 'vehinfo') ? 'block' : 'none';
+        
+        if(tabKey === 'fuel') { document.getElementById('btnTabFuel').classList.add('active'); setAutoOrientationMode("landscape"); }
+        if(tabKey === 'repair') { document.getElementById('btnTabRepair').classList.add('active'); setAutoOrientationMode("portrait"); }
+        if(tabKey === 'service') { document.getElementById('btnTabService').classList.add('active'); setAutoOrientationMode("landscape"); }
+        if(tabKey === 'total') { document.getElementById('btnTabTotal').classList.add('active'); setAutoOrientationMode("portrait"); }
+        if(tabKey === 'vehinfo') { document.getElementById('btnTabVehInfo').classList.add('active'); setAutoOrientationMode("landscape"); }
+        
+        const headersMap = {
+            fuel: "FUEL CONSUMPTION REPORT",
+            repair: "VEHICLES REPAIR COST DETAIL REPORT",
+            service: "VEHICLES SERVICES COST DETAILS REPORT",
+            total: "TOTAL VEHICLE MAINTENANCE COST REPORT",
+            vehinfo: "VEHICLE INFORMATION REPORT"
+        };
+        document.getElementById('printReportTitle').innerText = headersMap[tabKey];
+        compileActiveReportView();
+    }
+
+    function setAutoOrientationMode(mode) {
+        const select = document.getElementById('printOrientationMode');
+        if(select) { select.value = mode; changePreviewLayoutDimensions(); }
+    }
+
+    function changePreviewLayoutDimensions() {
+        const mode = document.getElementById('printOrientationMode').value;
+        const wrap = document.getElementById('reportPrintWrapper');
+        if(mode === 'portrait') {
+            wrap.classList.remove('landscape-mode'); wrap.classList.add('portrait-mode');
+        } else {
+            wrap.classList.remove('landscape-mode'); wrap.classList.add('landscape-mode');
+        }
+    }
+
+    function triggerSystemPrintAction() {
+        const mode = document.getElementById('printOrientationMode').value;
+        const styleBlock = document.createElement('style');
+        styleBlock.id = "print-orientation-css-override";
+        styleBlock.innerHTML = `@page { size: A4 ${mode} !important; margin: 10mm !important; }`;
+        document.head.appendChild(styleBlock);
+        window.print();
+        setTimeout(() => {
+            const targetedEl = document.getElementById("print-orientation-css-override");
+            if(targetedEl) targetedEl.remove();
+        }, 1000);
+    }
+
+    function checkPassesGlobalFilter(vNo, itemDate) {
+        const fromDate = document.getElementById('rptFromDate').value;
+        const toDate = document.getElementById('rptToDate').value;
+        if(fromDate && itemDate < fromDate) return false;
+        if(toDate && itemDate > toDate) return false;
+
+        const mode = document.getElementById('rptFilterType').value;
+        if(mode === 'single') {
+            const target = document.getElementById('rptSingleVehicle').value;
+            if(vNo !== target) return false;
+        } else if(mode === 'multiple') {
+            const list = document.getElementById('rptMultiVehicle').value.toUpperCase().split(',').map(s=>s.trim());
+            if(!list.includes(vNo)) return false;
+        }
+        return true;
+    }
+
+    function compileActiveReportView() {
+        const mode = document.getElementById('rptFilterType').value;
+        if(mode === 'single') {
+            const target = document.getElementById('rptSingleVehicle').value;
+            const matchV = vehDB.find(v => v.vNo === target);
+            document.getElementById('metaVehNo').innerText = target;
+            document.getElementById('metaVehOwner').innerText = matchV ? matchV.vOwner : "N/A";
+        } else {
+            document.getElementById('metaVehNo').innerText = "ALL FILTER MATCHES";
+            document.getElementById('metaVehOwner').innerText = "MULTIPLE ENTRIES";
+        }
+        
+        document.getElementById('metaReportDate').innerText = new Date().toISOString().split('T')[0];
+        document.getElementById('metaGenBy').innerText = currentUser ? currentUser.email : "SYSTEM";
+        document.getElementById('metaFooterTimestamp').innerText = getTimestamp();
+
+        const container = document.getElementById('reportDynamicTableArea');
+        let html = "";
+
+        if(currentSubReportTab === 'fuel') {
+            html = `<table><thead><tr>
+                <th>Serial No</th><th>Date</th><th>Vehicle No</th><th>Vehicle Owner</th><th>Fuel Refill (KM)</th><th>No. of Ltrs</th><th>Price per Ltr (Rs)</th><th>Total Cost</th><th>Average Fuel Consumption</th>
+            </tr></thead><tbody>`;
+            
+            let sortedFuel = [...fuelDB].sort((a,b) => new Date(a.date) - new Date(b.date));
+            let sNo = 1;
+
+            sortedFuel.forEach((x, i) => {
+                if(!checkPassesGlobalFilter(x.vNo, x.date)) return;
+                
+                let avgCons = "N/A";
+                let prevRecord = null;
+                for(let j = i - 1; j >= 0; j--) {
+                    if(sortedFuel[j].vNo === x.vNo) { prevRecord = sortedFuel[j]; break; }
+                }
+                
+                let numericAvg = 0;
+                let avgBadgeStyle = "";
+                if(prevRecord && x.liters > 0) {
+                    numericAvg = parseFloat(((x.km - prevRecord.km) / x.liters).toFixed(2));
+                    if(!isNaN(numericAvg)) {
+                        avgCons = fmtAcct(numericAvg) + " KM/L";
+                        avgBadgeStyle = (numericAvg > 12) ? 'class="badge-green"' : 'class="badge-red"';
+                    }
+                }
+
+                html += `<tr>
+                    <td>${sNo++}</td>
+                    <td>${x.date}</td>
+                    <td>${x.vNo}</td>
+                    <td>${x.owner}</td>
+                    <td>${fmtAcctInt(x.km)}</td>
+                    <td>${fmtAcct(x.liters)}</td>
+                    <td>${fmtAcct(x.price)}</td>
+                    <td>${fmtAcct(x.totalCost)}</td>
+                    <td><span ${avgBadgeStyle}>${avgCons}</span></td>
+                </tr>`;
+            });
+
+        } else if(currentSubReportTab === 'repair') {
+            html = `<table><thead><tr>
+                <th>S/No</th><th>Date</th><th>Vehicle</th><th>Vehicle Owner</th><th>Category</th><th>Description</th><th>Price (Rs.)</th>
+            </tr></thead><tbody>`;
+            let sNo = 1;
+            serviceDB.forEach(x => {
+                if(x.category !== "Repair Cost") return;
+                if(!checkPassesGlobalFilter(x.vNo, x.date)) return;
+                
+                if(x.items && x.items.length > 0) {
+                    x.items.forEach(it => {
+                        html += `<tr><td>${sNo++}</td><td>${x.date}</td><td>${x.vNo}</td><td>${x.owner}</td><td>${x.category}</td><td>${it.desc}</td><td>${fmtAcct(it.price)}</td></tr>`;
+                    });
+                } else {
+                    html += `<tr><td>${sNo++}</td><td>${x.date}</td><td>${x.vNo}</td><td>${x.owner}</td><td>${x.category}</td><td>N/A</td><td>${fmtAcct(x.totalCost)}</td></tr>`;
+                }
+            });
+
+        } else if(currentSubReportTab === 'service') {
+            const isAllMode = (mode !== 'single');
+            html = `<table><thead><tr><th>Date</th>`;
+            if(isAllMode) { html += `<th>Vehicle No</th><th>Vehicle Owner</th>`; }
+            svcItems.forEach(item => { html += `<th>${item}</th>`; });
+            html += `<th>Service Done Mileage</th><th>Next Service Mileage</th><th>Total Cost</th><th>Service Done At</th><th>Additional Note</th></tr></thead><tbody>`;
+
+            serviceDB.forEach(x => {
+                if(x.category !== "Service Cost") return;
+                if(!checkPassesGlobalFilter(x.vNo, x.date)) return;
+
+                html += `<tr><td>${x.date}</td>`;
+                if(isAllMode) { html += `<td><strong>${x.vNo}</strong></td><td>${x.owner}</td>`; }
+                
+                svcItems.forEach(item => {
+                    let hasItem = x.items && x.items.some(it => it.desc === item);
+                    html += `<td>${hasItem ? '<span class="cross-mark">&#10006;</span>' : ''}</td>`;
+                });
+
+                let nextM = x.odo + 5000;
+                let notes = x.items ? x.items.map(it => it.note).filter(n=>n!="").join("; ") : "";
+                html += `<td>${fmtAcctInt(x.odo)}</td><td>${fmtAcctInt(nextM)}</td><td>${fmtAcct(x.totalCost)}</td><td>${x.location}</td><td>${notes}</td></tr>`;
+            });
+
+        } else if(currentSubReportTab === 'total') {
+            html = `<table><thead><tr><th>S/No</th><th>Date</th><th>Vehicle No</th><th>Vehicle Owner</th><th>Cost Type</th><th>Total Cost</th></tr></thead><tbody>`;
+            let sNo = 1;
+            
+            fuelDB.forEach(x => {
+                if(!checkPassesGlobalFilter(x.vNo, x.date)) return;
+                html += `<tr><td>${sNo++}</td><td>${x.date}</td><td>${x.vNo}</td><td>${x.owner}</td><td>Fuel Cost</td><td>${fmtAcct(x.totalCost)}</td></tr>`;
+            });
+            
+            serviceDB.forEach(x => {
+                if(!checkPassesGlobalFilter(x.vNo, x.date)) return;
+                html += `<tr><td>${sNo++}</td><td>${x.date}</td><td>${x.vNo}</td><td>${x.owner}</td><td>${x.category}</td><td>${fmtAcct(x.totalCost)}</td></tr>`;
+            });
+
+        } else if(currentSubReportTab === 'vehinfo') {
+            const enabledCols = Array.from(document.querySelectorAll('.column-picker-grid input:checked')).map(cb => cb.value);
+            
+            html = `<table><thead><tr>`;
+            if(enabledCols.includes('vNo')) html += `<th>Vehicle No</th>`;
+            if(enabledCols.includes('vOwner')) html += `<th>Vehicle Owner</th>`;
+            if(enabledCols.includes('vCo')) html += `<th>Company</th>`;
+            if(enabledCols.includes('vModel')) html += `<th>Model</th>`;
+            if(enabledCols.includes('vType')) html += `<th>Type</th>`;
+            if(enabledCols.includes('vFuel')) html += `<th>Fuel</th>`;
+            if(enabledCols.includes('vPur')) html += `<th>Purchase Date</th>`;
+            if(enabledCols.includes('vSold')) html += `<th>Sold Date</th>`;
+            if(enabledCols.includes('vIns')) html += `<th>Insurance</th>`;
+            if(enabledCols.includes('vBank')) html += `<th>Lease Bank</th>`;
+            if(enabledCols.includes('vChassis')) html += `<th>Chassis No</th>`;
+            if(enabledCols.includes('vRevFirst')) html += `<th>First Rev. License Date</th><th>Next Rev. License Date</th>`;
+            if(enabledCols.includes('vEmisFirst')) html += `<th>First Emission Date</th><th>Next Emission Date</th>`;
+            html += `</tr></thead><tbody>`;
+
+            vehDB.forEach(x => {
+                if(mode === 'single' && x.vNo !== document.getElementById('rptSingleVehicle').value) return;
+                if(mode === 'multiple') {
+                    let list = document.getElementById('rptMultiVehicle').value.toUpperCase().split(',').map(s=>s.trim());
+                    if(!list.includes(x.vNo)) return;
+                }
+
+                let calcNextRev = "";
+                if(x.vRevFirst) {
+                    let d = new Date(x.vRevFirst); d.setFullYear(d.getFullYear() + 1);
+                    if(!isNaN(d)) calcNextRev = d.toISOString().split('T')[0];
+                }
+                let calcNextEmis = "";
+                if(x.vEmisFirst) {
+                    let d = new Date(x.vEmisFirst); d.setFullYear(d.getFullYear() + 1);
+                    if(!isNaN(d)) calcNextEmis = d.toISOString().split('T')[0];
+                }
+
+                html += `<tr>`;
+                if(enabledCols.includes('vNo')) html += `<td><strong>${x.vNo}</strong></td>`;
+                if(enabledCols.includes('vOwner')) html += `<td>${x.vOwner}</td>`;
+                if(enabledCols.includes('vCo')) html += `<td>${x.vCo}</td>`;
+                if(enabledCols.includes('vModel')) html += `<td>${x.vModel}</td>`;
+                if(enabledCols.includes('vType')) html += `<td>${x.vType}</td>`;
+                if(enabledCols.includes('vFuel')) html += `<td>${x.vFuel}</td>`;
+                if(enabledCols.includes('vPur')) html += `<td>${x.vPur || ''}</td>`;
+                if(enabledCols.includes('vSold')) html += `<td>${x.vSold || ''}</td>`;
+                if(enabledCols.includes('vIns')) html += `<td>${x.vIns || ''}</td>`;
+                if(enabledCols.includes('vBank')) html += `<td>${x.vBank || ''}</td>`;
+                if(enabledCols.includes('vChassis')) html += `<td>${x.vChassis || ''}</td>`;
+                if(enabledCols.includes('vRevFirst')) html += `<td>${x.vRevFirst || ''}</td><td style="color:#1e40af; font-weight:600;">${calcNextRev}</td>`;
+                if(enabledCols.includes('vEmisFirst')) html += `<td>${x.vEmisFirst || ''}</td><td style="color:#1e40af; font-weight:600;">${calcNextEmis}</td>`;
+                html += `</tr>`;
+            });
+        }
+
+        container.innerHTML = html + "</tbody></table>";
+    }
+
+    function exportToExcelLayout() {
+        let table = document.querySelector("#reportDynamicTableArea table");
+        if(!table) { alert("Generate data before calling export utilities."); return; }
+        
+        let reportTitle = document.getElementById('printReportTitle').innerText;
+        let vehNo = document.getElementById('metaVehNo').innerText;
+        let owner = document.getElementById('metaVehOwner').innerText;
+        let compDate = document.getElementById('metaReportDate').innerText;
+        let genBy = document.getElementById('metaGenBy').innerText;
+
+        let dataMatrix = [
+            ["MEDIQUIPMENT VEHICLES MANAGEMENT INFORMATION SYSTEM"],
+            [reportTitle],
+            [],
+            ["Vehicle Match Target:", vehNo, "Compilation Date:", compDate],
+            ["Registered Owner:", owner, "Executed Profile:", genBy],
+            []
+        ];
+
+        let headers = [];
+        table.querySelectorAll("thead th").forEach(th => headers.push(th.innerText));
+        dataMatrix.push(headers);
+
+        table.querySelectorAll("tbody tr").forEach(tr => {
+            let rowData = [];
+            tr.querySelectorAll("td").forEach(td => rowData.push(td.innerText));
+            dataMatrix.push(rowData);
+        });
+
+        let wb = XLSX.utils.book_new();
+        let ws = XLSX.utils.aoa_to_sheet(dataMatrix);
+        XLSX.utils.book_append_sheet(wb, ws, "Report Statement");
+        XLSX.writeFile(wb, `${reportTitle.replace(/ /g, "_")}_${compDate}.xlsx`);
+    }
+
+    function exportToPdfLayout() {
+        let element = document.getElementById('reportPrintWrapper');
+        let mode = document.getElementById('printOrientationMode').value;
+        let opt = {
+            margin:       10,
+            filename:     `${document.getElementById('printReportTitle').innerText}_Exported_${new Date().toISOString().split('T')[0]}.pdf`,
+            image:        { type: 'jpeg', quality: 0.99 },
+            html2canvas:  { scale: 2, useCORS: true, logging: false },
+            jsPDF:        { unit: 'mm', format: 'a4', orientation: mode }
+        };
+        html2pdf().set(opt).from(element).save();
+    }
+</script>
+</body>
+</html>
